@@ -20,11 +20,17 @@ const password = ref('')
 const loading = ref(false)
 const error = ref('')
 const docking = ref(false)
-const shipScene = ref<InstanceType<typeof ShipScene> | null>(null)
+const shipScene = ref<{
+  berth: (durationMs?: number) => Promise<void>
+  sink: () => Promise<void>
+  reset: () => void
+} | null>(null)
 
 async function login() {
   loading.value = true
   error.value = ''
+  shipScene.value?.reset()
+  const requestStartedAt = performance.now()
 
   try {
     const response = await axios.post<LoginResponse>('/auth/loginRDS', {
@@ -36,9 +42,13 @@ async function login() {
 
     startAuthSession(token)
     docking.value = true
-    await shipScene.value?.berth()
+    // Match the docking animation to the API wait, with a short cap so navigation stays snappy.
+    const responseTime = performance.now() - requestStartedAt
+    const dockDuration = Math.min(Math.max(responseTime, 350), 1500)
+    await shipScene.value?.berth(dockDuration)
     await router.push('/gate')
   } catch (err: unknown) {
+    await shipScene.value?.sink()
     error.value = axios.isAxiosError(err)
       ? err.response?.data?.message || err.message
       : (err as Error).message || 'Login gagal.'
