@@ -155,15 +155,17 @@ function berth(durationMs = DEFAULT_DOCK_MS): Promise<void> {
 /** Sinks the ship after a rejected login. */
 function sink(): Promise<void> {
   if (!renderer || !container.value || container.value.offsetParent === null || !scene || !ship) return Promise.resolve()
+  const activeScene = scene
+  const activeShip = ship
   return new Promise((resolve) => {
     dockStart = null
     sinkStart = performance.now()
     // Tear the containers loose so each one flies off, tumbles, and splashes down separately.
-    ship.updateMatrixWorld(true)
-    for (const debris of cargoDebris) scene?.remove(debris.mesh)
+    activeShip.updateMatrixWorld(true)
+    for (const debris of cargoDebris) activeScene.remove(debris.mesh)
     cargoDebris = cargoMeshes.map((mesh, index) => {
       const position = mesh.getWorldPosition(new THREE.Vector3())
-      scene!.attach(mesh)
+      activeScene.attach(mesh)
       mesh.position.copy(position)
       const side = index % 2 === 0 ? 1 : -1
       return {
